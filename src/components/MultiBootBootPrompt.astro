@@ -1,0 +1,29 @@
+---
+interface Props { language: 'de' | 'en' }
+const { language } = Astro.props;
+const de = language === 'de';
+---
+
+<figure class="boot-guide" aria-label={de ? 'Erklärung der frühen MultiBoot-Auswahl' : 'Early MultiBoot selection explained'}>
+  <div class="boot-prompt">
+    <span class="sketch-label">{de ? 'Erklärungsskizze · kein Screenshot' : 'Explanatory sketch · not a screenshot'}</span>
+    <p lang="en">Press MENU for Multiboot</p>
+  </div>
+  <div class="boot-choices">
+    <div><strong>{de ? 'Keine Taste drücken' : 'Press no button'}</strong><span>{de ? 'Das vorgesehene Image startet weiter.' : 'The configured image continues booting.'}</span></div>
+    <div><strong>{de ? 'MENU während des Hinweises' : 'MENU while the prompt is visible'}</strong><span>{de ? 'Die frühe Imageauswahl öffnen.' : 'Open the early image selection menu.'}</span></div>
+  </div>
+  <figcaption>{de ? '„Press MENU for Multiboot“ bedeutet: „Zur Imageauswahl die Taste MENU drücken“. Darstellung und Wartezeit können je nach Bootsystem abweichen.' : 'This prompt appears before Enigma2 starts. Appearance and waiting time depend on the boot system.'}</figcaption>
+</figure>
+
+<style>
+  .boot-guide { margin: 1.5rem 0; border: 1px solid var(--sl-color-gray-4); border-radius: .65rem; overflow: hidden; }
+  .boot-prompt { min-height: 10rem; padding: 1rem; display: flex; flex-direction: column; justify-content: space-between; gap: 2rem; background: #45494e; color: #fff; }
+  .sketch-label { font-size: .8rem; color: #e0e5ea; }
+  .boot-prompt p { margin: 0; text-align: center; font-weight: 600; }
+  .boot-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; padding: 1rem; }
+  .boot-choices div { display: grid; align-content: start; gap: .35rem; margin: 0; }
+  .boot-choices strong { color: var(--sl-color-text-accent); }
+  figcaption { margin: 0; padding: 0 1rem 1rem; font-size: .875rem; }
+  @media (max-width: 35rem) { .boot-choices { grid-template-columns: 1fr; } }
+</style>

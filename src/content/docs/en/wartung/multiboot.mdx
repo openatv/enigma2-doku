@@ -1,15 +1,106 @@
 ---
-title: MultiBoot – use several images
-description: Understand slots, identify the active image, switch images and distinguish deleting from wiping.
+title: MultiBoot – first setup and using several images
+description: Set up MultiBoot for the first time, prepare USB storage and slots, understand the boot menu and switch images safely.
 ---
 
 import Capture from '../../../../components/Capture.astro';
+import MultiBootBootPrompt from '../../../../components/MultiBootBootPrompt.astro';
 
 **MultiBoot** supports several separate image installations, one of which runs at a time. A **slot** is an installation location. Not every receiver supports MultiBoot; the boot system determines slot count and additional features.
 
+**Set up first, manage afterwards:** If you cannot find **MultiBoot Manager** yet, this does not automatically mean a plugin is missing. Some receivers need their integrated MultiBoot feature to be set up first.
+
+## Which starting point applies to my receiver?
+
+| What can you see? | Next step |
+| --- | --- |
+| **MultiBoot Manager** with existing slots | MultiBoot has already been detected. Continue with [Show slots and the active image](#show-slots-and-the-active-image). You do not need to initialize it again. |
+| **Enable Chkroot MultiBoot** under **Menu → Standby / Restart** | This starts the initial setup of the integrated Chkroot method. Read the preparation section and then the applicable procedure below. |
+| **Enable Kexec MultiBoot**, or a separate receiver recovery/boot menu | This is a different setup method. The USB procedure below does not apply. Use the instructions for your model in the [OpenATV forum](https://www.opena.tv/index.php). |
+| None of these entries | First check the settings mode and support in your image and model. Installing an arbitrary MultiBoot plugin does not replace these requirements. |
+
+**Setup entry missing?** Select **Expert** under **Menu → Setup → Usage & GUI → Customize System Settings → Settings mode**, then reopen the menu. **Enable Chkroot MultiBoot** belongs to the expert level and only appears when the image detects the required support. After successful setup it may disappear; use **MultiBoot Manager** instead. If it remains unavailable, ask in the forum with your model and exact image version.
+
+“Chkroot” is the technical name of the integrated method. **“Enable” here means initial setup that changes the boot system**, rather than simply making an already configured feature available. You do not need the additional **openmultiboot** plugin for this method.
+
+## Before initial setup: USB storage and backup
+
+- **Choose suitable storage:** Use a reliable, fast USB flash drive or a supported USB SSD. The image will continually read and write data on it; access to many small files also matters. Advertised file-copy speed alone does not tell the whole story. The receiver and its USB port limit actual performance.
+- **Back up the target device first:** **Create Slots** repartitions and formats the selected drive. Existing partitions and files are lost. Use a dedicated drive, not your recording HDD or your only backup medium. Check its name and capacity; `/dev/sda` and `/dev/sdb` are not permanent assignments.
+- **Keep it connected:** When the image runs from USB storage, that drive is part of the system installation. Leave it connected during operation and startup, preferably to the same port. Remove it only with the receiver fully powered off. Images stored on it are unavailable without it; whether internal flash can boot instead depends on the boot system.
+- **Allow spare capacity:** Images, plugins, updates and temporary files need space. More slots do not create more storage. Keep free space available and put recordings on an HDD or NAS.
+- **Preserve a return path:** Keep a [backup of the working configuration](../backup-restore/) on another drive. Note your tuner, network and mount settings. Finish recordings and choose a time without imminent timers.
+
+### FAT32, ext4 and USB drive capacity
+
+**A MultiBoot USB drive is not generally limited to 32 GB.** FAT32 does not impose that general limit. Recognition and boot support for a particular larger drive also depend on the receiver and boot system.
+
+For the new USB MultiBoot method described here, OpenATV creates several areas on the selected drive:
+
+| Area | Purpose |
+| --- | --- |
+| Small **FAT32 startup partition** | Holds startup files pointing to the images. |
+| Large **ext4 data partition** | Holds the slot image directories. This is the external system storage. |
+| **Swap partition** | Additional swap space; 512 MiB in the reviewed source. It is not another image slot. |
+
+You do not need to format the drive as FAT32 on a PC beforehand. **Setup creates the required layout itself.** Do not reformat it afterwards because Windows asks you to: Windows cannot readily open the Linux partition as a regular drive.
+
+Image slots in this method are directories on **the same ext4 partition**, sharing its free space. Eight slots on a 32 GB drive therefore **do not create eight reserved 4 GB drives**. A growing image reduces the space available to the others. Other MultiBoot systems may use fixed partitions instead.
+
+## Set up MultiBoot on USB for the first time
+
+This procedure applies to integrated USB setup where **Enable Chkroot MultiBoot → Initialize** opens a device and slot selection dialog. The **VU+ Solo² using the new MultiBoot method** is one example. The available method matters, not just the manufacturer name. Kexec MultiBoot in particular follows a different procedure.
+
+1. Read the preparation section above and connect the empty or backed-up USB drive intended for MultiBoot.
+2. Open **Menu → Standby / Restart → Enable Chkroot MultiBoot**. Select **Expert settings mode** beforehand if necessary.
+3. **Green – Initialize** opens **Slot Manager** with this method. **Red – Disable Chkroot** is not a Back button: it can permanently disable the setup option. Use **EXIT** to leave.
+4. Choose the USB drive with **Select Device**. Carefully check the displayed device name and path. If several drives are connected and you cannot identify the correct one, cancel and resolve this before continuing.
+5. Set **Slot count** for your needs. The reviewed USB dialog allows 1 to 20; the number actually created is also limited by the detected drive capacity. A few slots are enough for initial experiments. This selection does not reserve a fixed size per slot.
+6. **Green – Create Slots** starts setup on the selected drive. **Its existing contents will now be erased.** Do not rely on an additional confirmation prompt: check the target before pressing the button.
+7. Wait for partitioning and slot creation to finish. Do not interrupt power or unplug the drive. Follow the completion message and offered reboot. If an error appears, check the cause and target device rather than repeatedly initializing it.
+8. After rebooting, open **MultiBoot Manager**. The new USB slots are installation locations; creating them has not installed any images yet. An entry for the internal flash image may also appear. **INFO** shows or hides existing empty slots where that function is offered.
+9. Use [Flash Online](../flash-online/) to install an image suitable for your model and this method into a clearly identified **different or empty USB slot**. Keep the working internal image as your return path. An empty slot cannot boot yet.
+10. For the first test, choose **Clean (Just flash and start clean)** or the offered option without restoring settings. Configure the new image and check network, tuners, storage paths and a complete reboot with the USB drive connected. Read the backup and restore section below as well.
+
+### If “Initialize” prepares an immediate reboot
+
+Not every Chkroot receiver opens USB selection here. Another variant first prepares an **internal startup area** and reboots the receiver. Carry out this conversion only with the appropriate model instructions. **Missing USB selection is not a reason to format an arbitrary drive through storage management.**
+
+After successful setup, **MultiBoot Manager** displays the existing internal slots. Adding external slots is a separate, boot-system-dependent procedure. Use only the slot function actually offered by your receiver and the appropriate model instructions; not every variant offers the same expansion. You do not need to initialize a working system again to start another image.
+
+## During startup: “Press MENU for Multiboot”
+
+Some Chkroot boot systems briefly display a grey screen **before Enigma2 starts**, with this prompt:
+
+<MultiBootBootPrompt language="en" />
+
+- **You want to start the configured image:** Press no button and let the waiting period expire. The boot system continues with its configured selection, provided that image is available and bootable. The brief grey screen alone does not indicate a fault.
+- **You want to select another installed image:** Press **MENU while the prompt is visible**. This opens the early image selection menu. Follow its displayed button instructions and choose an occupied, bootable image. If you miss the time window, use MultiBoot Manager after startup instead.
+- **The menu appears but a slot will not start:** First check that an image is actually installed in that slot and that the USB drive is connected. Early selection is not the OpenATV start wizard, and selecting a slot does not install an image.
+
+The exact waiting time, appearance and controls depend on the boot system. **Early image selection and MultiBoot Manager inside running OpenATV are separate interfaces.** Changing the Enigma2 language does not automatically translate the early boot prompt; an English message may therefore remain normal after configuring a different language.
+
+## Backing up and restoring settings are separate decisions
+
+**A backup before conversion is useful.** Backing up creates a copy; restoring applies that data to an image. Keep the backup of your working configuration separately from the new MultiBoot drive.
+
+For **initial setup and the first start of a new MultiBoot image**, a clean start without automatic restore makes the result easier to check. In particular, do not blindly import temporary mounts or settings from a different boot/plugin system. If the flash wizard asks, do not make a provisional intermediate configuration the new basis for automatic restore; keep your earlier backup separately.
+
+Explicitly select **Clean (Just flash and start clean)** in the flash wizard instead of accepting a previous restore choice. If the start wizard offers an existing backup, skip importing it for this first test. Also check existing [AutoRestore choices](../autorestore/) on connected backup media.
+
+Once the new image starts reliably, selectively import appropriate settings or make a separate backup for this image. Backup and restore remain supported workflows for later regular reinstallations. After importing settings, check mounts, recording destinations, network and plugins in particular.
+
+## Do I need the “openmultiboot” plugin?
+
+**Not for the integrated method described here.** The **openmultiboot / OpenMultiBoot** plugin is a separate MultiBoot system with its own setup and management. It is not the missing prerequisite for **MultiBoot Manager**.
+
+Do not install it merely because the manager is missing before initial setup. If you already use a working OpenMultiBoot plugin installation, follow its own instructions and return path. Do not remove it while running an image started through it, or merely because the names are similar. Whether the plugin is offered on the feed, and for which models, is a separate decision; its availability does not mean it belongs to your setup method.
+
 ## Show slots and the active image
 
-Open **Menu → Setup → Software Management → MultiBoot Manager** and wait for the list to load.
+After setup, open **Menu → Setup → Software Management → MultiBoot Manager** or **Menu → Standby / Restart → MultiBoot Manager** and wait for the list to load.
+
+If newly created empty slots are missing, check the offered **INFO function for showing or hiding empty slots**. A hidden empty row does not mean you need to repeat setup.
 
 <Capture id="multiboot-slots" language="en" alt="MultiBoot Manager showing occupied and empty slots with the running image marked Active" caption="The example shows Slot 2 as active and Slot 4 as empty. Mode groups can repeat the same slots; these are not automatically additional installations." />
 
@@ -48,12 +139,12 @@ The colour buttons change according to the selection and boot-system support:
 | Blue – Restore | Can make a disabled or deletion-marked slot available again. This is not restoration from a backup archive. |
 | Wipe | Permanently removes the contents. The simple Blue restore function cannot undo this. |
 
-Check the exact confirmation and selected slot number. Not every receiver offers all actions. This basic guide neither deletes nor overwrites the active image or your return image. Adding slots or changing the boot system belongs in later device appendices.
+Check the exact confirmation and selected slot number. Not every receiver offers all actions. On some internal Chkroot configurations, **Disable** can affect MultiBoot itself rather than deleting one image. This basic guide neither deletes nor overwrites the active image or your return image. Further boot-system conversions require the appropriate model instructions.
 
 ## Settings and shared recordings
 
 Each image has its own tuner, network, plugin and mount settings. Channel-list and skin changes in one slot do not automatically transfer to other slots. A shared HDD or NAS contains the same files, however: deleting a recording there removes it for the other images as well.
 
-**Verification status:** The native slot list was opened and the active image checked. No slot switch, deletion or flash was performed for this chapter.
+**Verification status:** The existing screenshot shows an actual slot list from the test receiver. The added setup procedure was checked against source code; no new USB formatting, flashing or boot-menu capture was performed for it. The boot illustration above is explicitly an explanatory sketch.
 
-Source: [MultiBoot Manager](https://github.com/openatv/enigma2/blob/fdc9347241245fd18fd0b8bc93727237189c916c/lib/python/Screens/MultiBootManager.py).
+Sources: [Initialization, USB layout and slot management](https://github.com/openatv/enigma2/blob/f8d0dd18cfb16f4fee552c3e9af94fc0070b5eac/lib/python/Screens/MultiBootManager.py), [Menu entries and settings levels](https://github.com/openatv/enigma2/blob/f8d0dd18cfb16f4fee552c3e9af94fc0070b5eac/data/menu.xml), [Detection of supported methods](https://github.com/openatv/enigma2/blob/f8d0dd18cfb16f4fee552c3e9af94fc0070b5eac/lib/python/Components/SystemInfo.py), [Flash and restore selection](https://github.com/openatv/enigma2/blob/f8d0dd18cfb16f4fee552c3e9af94fc0070b5eac/lib/python/Screens/FlashManager.py), [Separate OpenMultiBoot plugin](https://github.com/oe-alliance/openmultibootmanager), [FAT32 filesystem limits](https://learn.microsoft.com/en-us/windows/win32/fileio/filesystem-functionality-comparison).

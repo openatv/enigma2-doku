@@ -222,7 +222,7 @@ export default defineConfig({
         { slug: 'wartung/flash-online', label: 'Flash Online', translations: { en: 'Flash Online' } },
         { slug: 'wartung/usb-installation', label: 'Neuinstallation per USB', translations: { en: 'USB installation' } },
         { slug: 'wartung/autorestore', label: 'AutoRestore & Add-ons', translations: { en: 'AutoRestore & add-ons' } },
-        { slug: 'wartung/multiboot', label: 'MultiBoot', translations: { en: 'MultiBoot' } },
+        { slug: 'wartung/multiboot', label: 'MultiBoot einrichten & verwenden', translations: { en: 'MultiBoot setup & usage' } },
         { slug: 'speicher/laufwerke', label: 'Laufwerke & Mountpunkte', translations: { en: 'Drives & mount points' } },
         { slug: 'speicher/formatieren-pruefen', label: 'Formatieren & Prüfen', translations: { en: 'Format & check' } },
         { slug: 'speicher/nas-aufnahmen', label: 'Aufnahmen auf dem NAS', translations: { en: 'Record to a NAS' } },
